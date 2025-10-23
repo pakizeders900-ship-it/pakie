@@ -1,0 +1,295 @@
+<!--
+  Sessiz Fısıltı - Tek dosyalık yazar sitesi (HTML + CSS + JS)
+  Özellikler:
+    - Karanlık / gotik estetik
+    - Ana sayfa (kapak, özet, "Son Bölümü Oku")
+    - Kitap / Bölümler sayfası (bölümleri listele, bölüm içeriklerini göster)
+    - Karakterler sayfası
+    - Hakkımda sayfası
+    - İletişim ve e-posta aboneliği (localStorage ile örnek)
+    - Bölüm başına yorum / beğeni sistemi (localStorage)
+    - Yönetici paneli: yeni bölüm ekleme (basit, parola koruması yok — local kullanım için uygundur)
+
+  Kullanın:
+    - Bu dosyayı kaydedip tarayıcıda açın (örn. sessiz_fisilti_site.html)
+    - Bölümler ve yorumlar tarayıcı localStorage'ında saklanır
+    - Gerçek bir siteye yüklemeden önce server-side mail/yorum altyapısı eklemeniz önerilir
+--><!doctype html>
+
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sessiz Fısıltı — Gül</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b0b0f; --card:#0f1115; --muted:#9aa0a6; --accent:#b983ff; --glass:rgba(255,255,255,0.03);
+      --maxw:1100px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,#070608 0%, #0d0c10 100%);color:#e9e9ee;line-height:1.6}
+    .container{max-width:var(--maxw);margin:0 auto;padding:24px}
+    header{backdrop-filter: blur(6px);position:sticky;top:0;z-index:50}
+    nav{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:12px 0}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#2b1439,#5b2e6f);display:flex;align-items:center;justify-content:center;font-family:Playfair Display;font-weight:700}
+    .brand h1{font-family:Playfair Display;margin:0;font-size:18px}
+    .nav-links{display:flex;gap:12px}
+    a.nav{color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:8px}
+    a.nav.active, a.nav:hover{background:var(--glass);color:#fff}
+    main{padding:28px 0}/* Hero */
+.hero{display:grid;grid-template-columns:1fr 420px;gap:28px;align-items:center;margin-bottom:32px}
+.hero-card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:28px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,0.6)}
+.cover{width:100%;height:420px;border-radius:10px;background:linear-gradient(180deg,#111 0%,#1a0f20 100%);display:flex;align-items:center;justify-content:center;color:var(--accent);font-family:Playfair Display;font-size:28px}
+.cta{margin-top:18px;display:flex;gap:12px}
+.btn{background:linear-gradient(90deg,var(--accent),#6b5bff);border:none;color:#0b0710;padding:10px 16px;border-radius:10px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+
+/* Grid for pages */
+.grid{display:grid;grid-template-columns:1fr 320px;gap:24px}
+.card{background:var(--card);padding:18px;border-radius:12px}
+h2.section{margin-top:0;font-family:Playfair Display}
+
+/* Chapters list */
+.chap-list{display:flex;flex-direction:column;gap:10px}
+.chap-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:linear-gradient(180deg,transparent,rgba(255,255,255,0.01))}
+.meta{color:var(--muted);font-size:13px}
+
+/* Reader */
+.reader{background:linear-gradient(180deg,#0b0b0f, #0f0d11);padding:26px;border-radius:12px}
+.chapter-title{font-family:Playfair Display;font-size:24px;margin:0 0 8px}
+.chapter-body{white-space:pre-wrap;color:#e6e6ee}
+
+/* Comments */
+.comments{margin-top:18px}
+.comment{padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:10px}
+.small{font-size:13px;color:var(--muted)}
+.like{cursor:pointer}
+
+/* Form styles */
+input[type=text], input[type=email], textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+label{display:block;margin-bottom:6px;color:var(--muted)}
+.muted{color:var(--muted)}
+
+footer{padding:28px 0;color:var(--muted);text-align:center}
+
+/* Responsive */
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;}
+  .grid{grid-template-columns:1fr}
+}
+
+  </style>
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <div class="brand">
+        <div class="logo">SF</div>
+        <div>
+          <h1>Sessiz Fısıltı</h1>
+          <div class="muted">Gül — Karanlık Fantastik</div>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a class="nav" href="#/">Ana Sayfa</a>
+        <a class="nav" href="#/kitap">Kitap & Bölümler</a>
+        <a class="nav" href="#/karakterler">Karakterler</a>
+        <a class="nav" href="#/hakkimda">Hakkımda</a>
+        <a class="nav" href="#/iletisim">İletişim</a>
+        <a class="nav" href="#/yonetici" title="Yönetici">Yönetici</a>
+      </div>
+    </nav>
+  </header> <main class="container" id="app">
+    <!-- MAIN CONTENT RENDERED BY JS -->
+  </main> <footer class="container">
+    <div>© <span id="year"></span> Gül • Tüm hakları saklıdır.</div>
+  </footer><script>
+// Basit tek dosya "CMS" - tüm veriler localStorage'da saklanır.
+// İlk yüklemede örnek bölümler ve karakterler ekle.
+const STORAGE_KEY = 'sf_site_v1';
+let state = {
+  chapters: [
+    {id: 'b1', title: 'Bölüm 1 — Karanlığın İlk Fısıltısı', excerpt: 'Afra geceyle ilk kez konuştuğunda...', content: 'Afra geceyle ilk kez konuştuğunda, rüzgârın sesi bir şarkı gibi kulaklarına doldu.\n\nYollar sanki eskiden beri oradaymışçasına uzanıyordu. Yaman'ı ilk gördüğü an, dünya bir anlığına durdu.' , date: '2025-10-23'},
+    {id: 'b2', title: 'Bölüm 2 — Yaman ile İlk Karşılaşma', excerpt: 'Yaman, gölgelerin içinden çıktı...', content: 'Yaman gölgelerin içinden çıktı; gözleri gece kadar karanlıktı. Afra dizleri titreyerek ona baktı.\n\n"Geri dönmeyeceksin" dedi Yaman.' , date: '2025-10-24'},
+    {id: 'b3', title: 'Bölüm 3 — Sahra’nın İhaneti', excerpt: 'Sahra sessizce kıvrıldı...', content: 'Sahra sessizce kıvrıldı; Ateş ile su arasında bir yerdeydi. Afra artık emin değildi kime güveneceğinden.' , date: '2025-10-25'},
+  ],
+  characters: [
+    {name:'Afra', role:'Prenses', desc:'Kaderle mücadele eden, inatçı ve cesur. Kalbindeki yaralar hikâyeyi yönlendirir.'},
+    {name:'Yaman', role:'Vampir', desc:'Soğuk, hesapçı; ama Afra'ya karşı karmaşık duygular besler.'},
+    {name:'Sahra', role:'Mücadeleci', desc:'Afra'nın akıl hocası gibi, bazen soğuk ama koruyucu.'}
+  ],
+  subscribers: [],
+  comments: {
+    // chapterId: [ {id, name, text, date, likes} ]
+  }
+};
+
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    try{ state = JSON.parse(raw); } catch(e){ console.error(e); }
+  } else {
+    saveState();
+  }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// Routing (hash-based)
+function navigate(){
+  const hash = location.hash || '#/';
+  document.querySelectorAll('a.nav').forEach(a=>a.classList.toggle('active', a.getAttribute('href')===hash));
+  const app = document.getElementById('app');
+  if(hash === '#/' || hash === '') renderHome(app);
+  else if(hash.startsWith('#/kitap')) renderBook(app);
+  else if(hash.startsWith('#/b/')){
+    const id = hash.replace('#/b/',''); renderChapter(app,id);
+  }
+  else if(hash.startsWith('#/karakterler')) renderCharacters(app);
+  else if(hash.startsWith('#/hakkimda')) renderAbout(app);
+  else if(hash.startsWith('#/iletisim')) renderContact(app);
+  else if(hash.startsWith('#/yonetici')) renderAdmin(app);
+  else renderNotFound(app);
+}
+
+// Helpers
+function el(html){ const div=document.createElement('div'); div.innerHTML=html.trim(); return div.firstChild; }
+function formatDate(){ return new Date().toLocaleString(); }
+function uid(prefix='id'){ return prefix + Math.random().toString(36).slice(2,9); }
+
+// Renderers
+function renderHome(root){
+  root.innerHTML = `
+    <section class="hero">
+      <div class="hero-card">
+        <h2 class="section">Sessiz Fısıltı</h2>
+        <p class="muted">Karanlık fantastik bir roman — prenses, vampirler, kader ve yasak aşk.</p>
+        <div class="cover" aria-hidden>Kitap Kapağı<br><small style="display:block;font-size:12px;color:var(--muted);margin-top:8px">(Kapağı değiştir: HTML içindeki .cover içeriğini düzenleyin)</small></div>
+        <div style="margin-top:14px"> <em>"Kaderin fısıltıları, bazen en sessiz gecelerde en gürültülü yankılanır."</em></div>
+        <div class="cta">
+          <button class="btn" onclick="location.hash='#/kitap'">Bölümleri Oku</button>
+          <button class="btn ghost" onclick="window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'})">Abone Ol</button>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card">
+          <h3 class="section">Son Eklenenler</h3>
+          <div id="recent-list"></div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3 class="section">Okuyucu Etkileşimi</h3>
+          <p class="muted">Yorumlar ve beğeniler her bölüm içinde saklanır. Abone olarak yeni bölümlerden haberdar olabilirsin.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2 class="section">Bölümler</h2>
+        <div class="chap-list" id="chap-list"></div>
+      </div>
+      <div class="card">
+        <h3 class="section">Abone Ol</h3>
+        <p class="muted">Yeni bölüm eklendiğinde haber verilecek (demo - local olarak saklanır)</p>
+        <form id="sub-form">
+          <label for="email">E-posta</label>
+          <input id="email" type="email" placeholder="e-posta@ornek.com" required />
+          <div style="margin-top:10px"><button class="btn" type="submit">Abone Ol</button></div>
+        </form>
+        <div id="sub-msg" class="muted" style="margin-top:10px"></div>
+      </div>
+    </section>
+  `;
+
+  // populate lists
+  const list = document.getElementById('chap-list');
+  state.chapters.slice().reverse().forEach(ch=>{
+    const item = el(`<div class="chap-item"><div><strong>${ch.title}</strong><div class="meta">${ch.excerpt} • ${ch.date}</div></div><div><button class="btn ghost" onclick="location.hash='#/b/${ch.id}'">Oku</button></div></div>`);
+    list.appendChild(item);
+  });
+
+  const recent = document.getElementById('recent-list');
+  state.chapters.slice(-3).reverse().forEach(ch=>{
+    const r = el(`<div style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.02)"><strong>${ch.title}</strong><div class="meta">${ch.date}</div></div>`);
+    recent.appendChild(r);
+  });
+
+  // subscription
+  document.getElementById('sub-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const email = document.getElementById('email').value.trim();
+    if(!email || !email.includes('@')){ document.getElementById('sub-msg').innerText='Lütfen geçerli bir e-posta girin.'; return; }
+    if(state.subscribers.includes(email)){ document.getElementById('sub-msg').innerText='Bu e-posta zaten abone.'; return; }
+    state.subscribers.push(email); saveState(); document.getElementById('sub-msg').innerText='Teşekkürler — abone oldunuz! (Demo)'; document.getElementById('email').value='';
+  });
+}
+
+function renderBook(root){
+  root.innerHTML = `
+    <section class="card">
+      <h2 class="section">Kitap: Sessiz Fısıltı</h2>
+      <p class="muted">Kader, aşk ve karanlık arasında geçen bir hikâye. Aşağıdan bölümleri seçip okuyabilirsiniz.</p>
+      <div class="chap-list" id="book-chaps"></div>
+    </section>
+  `;
+  const list = document.getElementById('book-chaps');
+  state.chapters.forEach(ch=>{
+    const item = el(`<div class="chap-item"><div><strong>${ch.title}</strong><div class="meta">${ch.excerpt} • ${ch.date}</div></div><div><button class="btn" onclick="location.hash='#/b/${ch.id}'">Oku</button></div></div>`);
+    list.appendChild(item);
+  });
+}
+
+function renderChapter(root, id){
+  const ch = state.chapters.find(c=>c.id===id);
+  if(!ch){ root.innerHTML='<div class="card"><h2>Bu bölüm bulunamadı.</h2></div>'; return; }
+  const comments = state.comments[id] || [];
+  root.innerHTML = `
+    <section class="reader card">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><h2 class="chapter-title">${ch.title}</h2><div class="meta">Yayın Tarihi: ${ch.date}</div></div><div><button class="btn ghost" onclick="location.hash='#/kitap'">Bölümler</button></div></div>
+      <hr style="margin:12px 0;border:0;border-top:1px solid rgba(255,255,255,0.03)">
+      <div class="chapter-body">${escapeHtml(ch.content)}</div>
+
+      <div class="comments">
+        <h3 class="section">Yorumlar</h3>
+        <div id="comment-list"></div>
+        <form id="comment-form">
+          <label for="cname">İsim</label>
+          <input id="cname" type="text" placeholder="İsminiz" required />
+          <label for="ctext">Yorum</label>
+          <textarea id="ctext" rows="4" placeholder="Yorumunuzu yazın" required></textarea><div style="margin-top:10px"><button class="btn" type="submit">Gönder</button></div>
+    </form>
+  </div>
+</section>
+
+`;
+
+const listEl = document.getElementById('comment-list'); comments.slice().reverse().forEach(c=>{ const node = el(<div class="comment"><strong>${escapeHtml(c.name)}</strong> <span class="small">• ${c.date}</span><div style="margin-top:6px">${escapeHtml(c.text)}</div><div class="small" style="margin-top:8px">Beğeniler: <span class="like" data-id="${c.id}">${c.likes||0}</span></div></div>); listEl.appendChild(node); });
+
+document.getElementById('comment-form').addEventListener('submit', e=>{ e.preventDefault(); const name = document.getElementById('cname').value.trim(); const text = document.getElementById('ctext').value.trim(); if(!name || !text) return; const cm = { id: uid('c'), name, text, date: formatDate(), likes: 0 }; state.comments[id] = state.comments[id] || []; state.comments[id].push(cm); saveState(); renderChapter(root,id); // re-render to update comments });
+
+// like handler via event delegation after render setTimeout(()=>{ document.querySelectorAll('.like').forEach(elm=>{ elm.addEventListener('click', ()=>{ const cid = elm.getAttribute('data-id'); const arr = state.comments[id]; const item = arr.find(x=>x.id===cid); if(item){ item.likes = (item.likes||0)+1; saveState(); elm.innerText = item.likes; } }); }); },50); }
+
+function renderCharacters(root){ root.innerHTML = <section class="card"> <h2 class="section">Karakterler</h2> <div id="chars"></div> </section>; const wrap = document.getElementById('chars'); state.characters.forEach(c=>{ const node = el(<div style="padding:12px;border-bottom:1px solid rgba(255,255,255,0.02)"><strong>${c.name}</strong> <span class="small">• ${c.role}</span><div class="muted" style="margin-top:6px">${c.desc}</div></div>); wrap.appendChild(node); }); }
+
+function renderAbout(root){ root.innerHTML = <section class="card"> <h2 class="section">Hakkımda</h2> <p class="muted">Ben Gül. "Sessiz Fısıltı" romanını yazıyorum. Karanlık fantastik atmosfer, güçlü duygular ve kader temalarıyla ilgileniyorum. Bu site bölüm paylaşımı ve okuyucu etkileşimi için tasarlanmıştır.</p> <h3 class="section">Gelecek Projeler</h3> <ul class="muted"><li>Kitabın basılı hâli için hazırlık</li><li>Okuyucu etkinlikleri ve Q&A</li></ul> </section>; }
+
+function renderContact(root){ root.innerHTML = <section class="card"> <h2 class="section">İletişim</h2> <p class="muted">Okuyucularla bağlantıda kalmak benim için önemli. Aşağıdan mesaj bırakabilir veya doğrudan e-posta ile ulaşabilirsiniz.</p> <form id="contact-form"> <label for="namec">İsim</label> <input id="namec" type="text" required /> <label for="emailc">E-posta</label> <input id="emailc" type="email" required /> <label for="msgc">Mesaj</label> <textarea id="msgc" rows="5" required></textarea> <div style="margin-top:10px"><button class="btn" type="submit">Gönder</button></div> </form> <div class="muted" style="margin-top:12px">(Demo sürüm: Mesajlar tarayıcıda saklanır. Gerçek bir site için server-side mail veya form hizmeti ekleyin.)</div> </section>; document.getElementById('contact-form').addEventListener('submit', e=>{ e.preventDefault(); const name = document.getElementById('namec').value.trim(); const email = document.getElementById('emailc').value.trim(); const msg = document.getElementById('msgc').value.trim(); if(!name||!email||!msg) return; // demo: store into subscribers as messages (not ideal in production) const imsg = {id: uid('m'), name, email, msg, date:formatDate()}; state.messages = state.messages || []; state.messages.push(imsg); saveState(); alert('Mesajınız kaydedildi. Teşekkürler! (Demo)'); location.hash='#/'; }); }
+
+function renderAdmin(root){ root.innerHTML = <section class="card"> <h2 class="section">Yönetici — Bölüm Ekle</h2> <p class="muted">Bu basit panelle yeni bölüm ekleyebilirsin. (Demo: hiçbir kimlik doğrulaması yoktur — sadece kişisel kullanım için.)</p> <form id="add-chap"> <label>Başlık</label> <input id="chap-title" type="text" required /> <label>Kısa Özet</label> <input id="chap-excerpt" type="text" /> <label>İçerik (düz metin)</label> <textarea id="chap-content" rows="8" required></textarea> <div style="margin-top:10px"><button class="btn" type="submit">Ekle</button></div> </form> <hr style="margin:12px 0;border:0;border-top:1px solid rgba(255,255,255,0.03)"> <h3 class="section">Mevcut Bölümler</h3> <div id="admin-chaps"></div> </section>; document.getElementById('add-chap').addEventListener('submit', e=>{ e.preventDefault(); const title = document.getElementById('chap-title').value.trim(); const excerpt = document.getElementById('chap-excerpt').value.trim(); const content = document.getElementById('chap-content').value.trim(); const c = { id: uid('b'), title, excerpt, content, date: new Date().toLocaleDateString() }; state.chapters.push(c); saveState(); renderAdmin(root); }); const wrap = document.getElementById('admin-chaps'); state.chapters.slice().reverse().forEach(ch=>{ const node = el(<div style="padding:10px;border-bottom:1px solid rgba(255,255,255,0.02)"><strong>${ch.title}</strong> <div class="meta">${ch.date}</div><div style="margin-top:6px"><button class="btn ghost" onclick="location.hash='#/b/${ch.id}'">Önizle</button> <button class="btn ghost" onclick="deleteChapter('${ch.id}')">Sil</button></div></div>); wrap.appendChild(node); }); }
+
+function deleteChapter(id){ if(!confirm('Bu bölümü silmek istediğine emin misin?')) return; state.chapters = state.chapters.filter(c=>c.id!==id); delete state.comments[id]; saveState(); navigate(); }
+
+function renderNotFound(root){ root.innerHTML = '<div class="card"><h2>Sayfa bulunamadı</h2></div>'; }
+
+// Escape HTML to avoid injection of raw HTML into content function escapeHtml(str){ if(!str) return ''; return str.replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/\n/g,'<br>'); }
+
+// Init loadState(); window.addEventListener('hashchange', navigate); document.getElementById('year').innerText=new Date().getFullYear(); // initial nav navigate(); </script>
+
+</body>
+</html>
